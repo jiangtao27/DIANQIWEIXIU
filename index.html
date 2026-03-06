@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>智慧家电维修手册 - AI维修助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: #f5f7fa;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        
+        .card-shadow { box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        
+        .chat-bubble {
+            position: relative;
+            max-width: 92%;
+            padding: 0;
+            border-radius: 16px;
+            margin: 12px 0;
+            overflow: hidden;
+            animation: fadeIn 0.3s ease;
+            transition: transform 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .chat-bubble.user {
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+            padding: 10px 14px;
+            max-width: 85%;
+        }
+        
+        .chat-bubble.ai {
+            background: transparent;
+            color: #1f2937;
+            margin-right: auto;
+            max-width: 95%;
+        }
+        
+        @media (max-width: 640px) {
+            .chat-bubble { max-width: 95%; margin: 8px 0; }
+            .chat-bubble.user { max-width: 90%; }
+        }
+        
+        .ai-content-wrapper {
+            background: white;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transform-origin: top left;
+            transition: transform 0.2s ease;
+        }
+        
+        /* 缩放控制 */
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(0,0,0,0.05);
+            padding: 2px;
+            border-radius: 20px;
+        }
+        
+        .zoom-btn {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: none;
+            background: white;
+            color: #4b5563;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .zoom-btn:active {
+            transform: scale(0.9);
+            background: #f3f4f6;
+        }
+        
+        .zoom-level {
+            font-size: 11px;
+            font-weight: 600;
+            color: #6b7280;
+            min-width: 36px;
+            text-align: center;
+        }
+        
+        .chat-container-scaler {
+            transform-origin: top center;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform;
+        }
+        
+        /* 结构化内容样式 */
+        .diagnosis-card {
+            background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+            border-left: 4px solid #f59e0b;
+            margin: 0;
+        }
+        
+        .step-timeline {
+            position: relative;
+            padding-left: 24px;
+        }
+        
+        .step-timeline::before {
+            content: '';
+            position: absolute;
+            left: 6px;
+            top: 8px;
+            bottom: 8px;
+            width: 2px;
+            background: #e5e7eb;
+            border-radius: 1px;
+        }
+        
+        .step-item {
+            position: relative;
+            padding-bottom: 16px;
+            margin-bottom: 4px;
+        }
+        
+        .step-item:last-child { padding-bottom: 0; margin-bottom: 0; }
+        
+        .step-item::before {
+            content: '';
+            position: absolute;
+            left: -22px;
+            top: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #3b82f6;
+            border: 2px solid white;
+            box-shadow: 0 0 0 2px #3b82f6;
+            z-index: 1;
+        }
+        
+        .step-item:last-child::before { background: #10b981; box-shadow: 0 0 0 2px #10b981; }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 8px;
+        }
+        
+        @media (max-width: 640px) {
+            .info-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        .info-tag {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            background: #f3f4f6;
+            border-radius: 8px;
+            font-size: 12px;
+            word-break: break-all;
+        }
+        
+        .danger-zone {
+            background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+            border: 1px solid #fecaca;
+            border-radius: 12px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .danger-zone::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #ef4444;
+        }
+        
+        .cost-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 13px;
+            min-width: 300px;
+        }
+        
+        .cost-table th {
+            background: #f9fafb;
+            padding: 8px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11px;
+            color: #6b7280;
+            border-bottom: 2px solid #e5e7eb;
+            white-space: nowrap;
+        }
+        
+        .cost-table td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #f3f4f6;
+            word-break: break-word;
+        }
+        
+        .cost-table tr:last-child td { border-bottom: none; }
+        
+        .highlight-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            position: relative;
+        }
+        
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        .typing-indicator {
+            display: inline-flex;
+            gap: 4px;
+            padding: 12px 16px;
+            background: white;
+            border-radius: 16px;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        }
+        
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        
+        .typing-indicator span:nth-child(1) { animation-delay: -0.32s; background: #3b82f6; }
+        .typing-indicator span:nth-child(2) { animation-delay: -0.16s; background: #8b5cf6; }
+        .typing-indicator span:nth-child(3) { animation-delay: 0s; background: #ec4899; }
+        
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        
+        .category-item.active {
+            background: #ebf5ff;
+            color: #3b82f6;
+            border-right: 3px solid #3b82f6;
+        }
+        
+        .tool-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 14px;
+            font-weight: 600;
+            font-size: 14px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        @media (max-width: 640px) {
+            .section-header { padding: 8px 12px; font-size: 13px; }
+        }
+        
+        .section-icon { 
+            width: 22px; 
+            height: 22px; 
+            border-radius: 6px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            font-size: 12px;
+        }
+        
+        /* 移动端适配优化 */
+        @media (max-width: 768px) {
+            .appliance-card { padding: 12px 8px; }
+            .appliance-card .w-14 { width: 48px; height: 48px; font-size: 20px; }
+            #aiModal .h-\\[90vh\\] { height: 100vh; border-radius: 0; }
+            #aiModal .md\\:rounded-2xl { border-radius: 0; }
+            #aiModal .md\\:h-\\[85vh\\] { height: 100vh; }
+            .zoom-btn { width: 26px; height: 26px; font-size: 12px; }
+            .zoom-level { font-size: 10px; min-width: 30px; }
+        }
+        
+        /* 修复iPhone底部横条问题 */
+        .safe-area-bottom {
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
+        
+        /* 表格横向滚动容器 */
+        .table-container {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 0 -4px;
+            padding: 0 4px;
+        }
+        
+        .table-container::-webkit-scrollbar { height: 4px; }
+        .table-container::-webkit-scrollbar-track { background: #f1f1f1; }
+        .table-container::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 2px; }
+        
+        /* 文本自动换行 */
+        .break-words { word-wrap: break-word; overflow-wrap: break-word; }
+        
+        /* 防止输入框被键盘遮挡 */
+        .keyboard-open { padding-bottom: 300px; }
+        
+        /* 修复marked生成的标题样式 */
+        .ai-content h1, .ai-content h2, .ai-content h3 { 
+            margin: 0; 
+            font-size: inherit; 
+            font-weight: inherit; 
+        }
+        
+        .ai-content ul, .ai-content ol { 
+            margin: 0; 
+            padding-left: 0; 
+            list-style: none; 
+        }
+        
+        .ai-content p { margin: 0 0 8px 0; }
+        .ai-content p:last-child { margin-bottom: 0; }
+        
+        /* 确保列表项正确显示 */
+        .ai-content li { 
+            display: block; 
+            position: relative;
+        }
+
+        /* 双指缩放提示 */
+        .zoom-hint {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+        
+        .zoom-hint.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 h-screen overflow-hidden text-sm md:text-base">
+
+    <!-- 顶部搜索栏 -->
+    <header class="fixed top-0 left-0 right-0 z-40 px-3 py-2.5 bg-white/95 backdrop-blur shadow-sm">
+        <div class="flex items-center gap-2">
+            <div class="flex items-center text-gray-700 font-medium cursor-pointer whitespace-nowrap" onclick="toggleCitySelector()">
+                <span id="currentCity">温州市</span>
+                <i class="fas fa-chevron-down ml-1 text-xs text-gray-400"></i>
+            </div>
+            <div class="flex-1 relative">
+                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 text-xs"></i>
+                <input type="text" 
+                       id="searchInput"
+                       placeholder="搜索电器或故障..." 
+                       class="w-full bg-gray-100 rounded-full py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       oninput="handleSearch(this.value)">
+            </div>
+            <button onclick="openAIAssistant()" class="w-9 h-9 rounded-full bg-blue-500 text-white flex items-center justify-center shadow-md active:scale-95 transition-transform">
+                <i class="fas fa-robot text-sm"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- 城市选择器 -->
+    <div id="citySelector" class="hidden fixed top-12 left-2 right-2 bg-white z-50 max-h-64 overflow-y-auto shadow-xl rounded-xl border border-gray-100">
+        <div class="p-3 grid grid-cols-3 gap-2">
+            <button onclick="selectCity('温州市')" class="p-2.5 text-center bg-blue-50 text-blue-600 rounded-lg text-sm font-medium active:scale-95 transition-transform">温州市</button>
+            <button onclick="selectCity('杭州市')" class="p-2.5 text-center bg-gray-50 text-gray-600 rounded-lg text-sm active:scale-95 transition-transform">杭州市</button>
+            <button onclick="selectCity('宁波市')" class="p-2.5 text-center bg-gray-50 text-gray-600 rounded-lg text-sm active:scale-95 transition-transform">宁波市</button>
+            <button onclick="selectCity('上海市')" class="p-2.5 text-center bg-gray-50 text-gray-600 rounded-lg text-sm active:scale-95 transition-transform">上海市</button>
+            <button onclick="selectCity('北京市')" class="p-2.5 text-center bg-gray-50 text-gray-600 rounded-lg text-sm active:scale-95 transition-transform">北京市</button>
+            <button onclick="selectCity('广州市')" class="p-2.5 text-center bg-gray-50 text-gray-600 rounded-lg text-sm active:scale-95 transition-transform">广州市</button>
+        </div>
+    </div>
+
+    <!-- 城市选择器遮罩 -->
+    <div id="cityMask" class="hidden fixed inset-0 bg-black/20 z-40" onclick="toggleCitySelector()"></div>
+
+    <!-- 主体内容区 -->
+    <div class="flex h-full pt-12 pb-14 md:pb-0">
+        <!-- 左侧分类栏（桌面端显示） -->
+        <aside class="hidden md:block w-60 bg-white h-full overflow-y-auto border-r border-gray-200 flex-shrink-0">
+            <div class="p-3">
+                <h2 class="text-base font-bold text-gray-800 mb-3 px-2">服务分类</h2>
+                <nav id="categoryList" class="space-y-0.5"></nav>
+            </div>
+        </aside>
+
+        <!-- 右侧内容区 -->
+        <main class="flex-1 overflow-y-auto hide-scrollbar bg-gray-50 p-3" id="mainContent"></main>
+    </div>
+
+    <!-- 移动端底部导航 -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex justify-around items-center h-14 safe-area-bottom z-40">
+        <button onclick="switchTab('home')" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 active:text-blue-500 transition-colors" id="nav-home">
+            <i class="fas fa-home text-lg mb-0.5"></i>
+            <span class="text-[10px]">首页</span>
+        </button>
+        <button onclick="switchTab('services')" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-blue-500 transition-colors" id="nav-services">
+            <i class="fas fa-th-large text-lg mb-0.5"></i>
+            <span class="text-[10px]">全部服务</span>
+        </button>
+        <button onclick="openAIAssistant()" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 active:text-blue-500 transition-colors" id="nav-repair">
+            <i class="fas fa-wrench text-lg mb-0.5"></i>
+            <span class="text-[10px]">AI报修</span>
+        </button>
+        <button onclick="showProfile()" class="bottom-nav-item flex flex-col items-center justify-center w-full h-full text-gray-400 active:text-blue-500 transition-colors" id="nav-profile">
+            <i class="fas fa-user text-lg mb-0.5"></i>
+            <span class="text-[10px]">我的</span>
+        </button>
+    </nav>
+
+    <!-- AI助手聊天模态框 -->
+    <div id="aiModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm transition-opacity opacity-0" style="transition: opacity 0.3s;">
+        <div class="bg-gray-50 w-full md:w-[700px] md:rounded-2xl md:h-[85vh] h-full md:my-auto md:mx-auto shadow-2xl flex flex-col transform transition-transform scale-95 md:scale-100" id="aiModalContent" style="transition: transform 0.3s;">
+            <!-- 聊天头部 -->
+            <div class="flex items-center justify-between p-3 bg-white border-b border-gray-200 md:rounded-t-2xl flex-shrink-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white shadow-md">
+                        <i class="fas fa-user-astronaut text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-gray-800 text-sm">维修助手</h3>
+                        <p class="text-[10px] text-green-500 flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></span>
+                            在线智能诊断
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- 缩放控制 -->
+                <div class="flex items-center gap-3">
+                    <div class="zoom-controls">
+                        <button class="zoom-btn" onclick="adjustZoom(-0.1)" title="缩小">
+                            <i class="fas fa-minus text-[10px]"></i>
+                        </button>
+                        <span class="zoom-level" id="zoomLevel">100%</span>
+                        <button class="zoom-btn" onclick="adjustZoom(0.1)" title="放大">
+                            <i class="fas fa-plus text-[10px]"></i>
+                        </button>
+                        <button class="zoom-btn" onclick="resetZoom()" title="重置">
+                            <i class="fas fa-compress text-[10px]"></i>
+                        </button>
+                    </div>
+                    <button onclick="closeAIAssistant()" class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-all">
+                        <i class="fas fa-times text-sm"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 快捷诊断标签 -->
+            <div class="p-2.5 bg-white border-b border-gray-200 overflow-x-auto hide-scrollbar flex-shrink-0">
+                <div class="flex gap-2 whitespace-nowrap">
+                    <button onclick="sendPreset('空调不制冷')" class="px-3 py-1.5 bg-red-50 text-red-600 rounded-lg text-xs font-medium border border-red-100 hover:bg-red-100 active:scale-95 transition-all flex items-center gap-1.5">
+                        <i class="fas fa-snowflake text-[10px]"></i>空调不制冷
+                    </button>
+                    <button onclick="sendPreset('洗衣机不排水')" class="px-3 py-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs font-medium border border-blue-100 hover:bg-blue-100 active:scale-95 transition-all flex items-center gap-1.5">
+                        <i class="fas fa-water text-[10px]"></i>洗衣机不排水
+                    </button>
+                    <button onclick="sendPreset('冰箱异响')" class="px-3 py-1.5 bg-cyan-50 text-cyan-600 rounded-lg text-xs font-medium border border-cyan-100 hover:bg-cyan-100 active:scale-95 transition-all flex items-center gap-1.5">
+                        <i class="fas fa-ice-cream text-[10px]"></i>冰箱异响
+                    </button>
+                    <button onclick="sendPreset('电视黑屏有声音')" class="px-3 py-1.5 bg-purple-50 text-purple-600 rounded-lg text-xs font-medium border border-purple-100 hover:bg-purple-100 active:scale-95 transition-all flex items-center gap-1.5">
+                        <i class="fas fa-tv text-[10px]"></i>电视黑屏
+                    </button>
+                    <button onclick="sendPreset('燃气灶打不着火')" class="px-3 py-1.5 bg-orange-50 text-orange-600 rounded-lg text-xs font-medium border border-orange-100 hover:bg-orange-100 active:scale-95 transition-all flex items-center gap-1.5">
+                        <i class="fas fa-fire text-[10px]"></i>燃气灶故障
+                    </button>
+                </div>
+            </div>
+
+            <!-- 聊天内容区（可缩放） -->
+            <div id="chatContainerWrapper" class="flex-1 overflow-y-auto p-3 bg-gray-50 relative">
+                <div id="chatContainer" class="chat-container-scaler space-y-3">
+                    <!-- 欢迎消息 - 结构化展示 -->
+                    <div class="chat-bubble ai">
+                        <div class="ai-content-wrapper">
+                            <div class="p-3">
+                                <div class="flex items-center gap-2 mb-3">
+                                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 text-lg">
+                                        <i class="fas fa-robot"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-800 text-sm">您好！我是维修助手</h4>
+                                        <p class="text-[10px] text-gray-500">专业家电维修智能诊断系统</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-2 gap-2 mb-3">
+                                    <div class="bg-orange-50 p-2.5 rounded-lg border border-orange-100">
+                                        <i class="fas fa-stethoscope text-orange-500 mb-1 text-sm"></i>
+                                        <p class="text-xs text-gray-700 font-medium">故障诊断</p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">智能分析原因</p>
+                                    </div>
+                                    <div class="bg-green-50 p-2.5 rounded-lg border border-green-100">
+                                        <i class="fas fa-tools text-green-500 mb-1 text-sm"></i>
+                                        <p class="text-xs text-gray-700 font-medium">维修方案</p>
+                                        <p class="text-[10px] text-gray-500 mt-0.5">详细步骤指导</p>
+                                    </div>
+                                </div>
+                                
+                                <p class="text-xs text-gray-600 leading-relaxed mb-2">
+                                    请描述您的家电问题，我将为您提供<span class="text-blue-600 font-medium">结构化维修方案</span>：
+                                </p>
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2 text-[11px] text-gray-500 bg-white p-1.5 rounded border border-gray-100">
+                                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                                        <span>故障等级评估与概率分析</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-[11px] text-gray-500 bg-white p-1.5 rounded border border-gray-100">
+                                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                                        <span>分步骤维修指南与工具清单</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-[11px] text-gray-500 bg-white p-1.5 rounded border border-gray-100">
+                                        <i class="fas fa-check-circle text-green-500 text-xs"></i>
+                                        <span>费用预估与安全风险提示</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 输入区 -->
+            <div class="p-3 bg-white border-t border-gray-200 flex-shrink-0 safe-area-bottom md:rounded-b-2xl">
+                <div class="flex items-center gap-2">
+                    <button class="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center text-gray-500 hover:bg-gray-200 active:scale-95 transition-all flex-shrink-0">
+                        <i class="fas fa-plus text-xs"></i>
+                    </button>
+                    <div class="flex-1 relative">
+                        <input type="text" 
+                               id="chatInput" 
+                               placeholder="描述故障现象，如：空调开机有响声但不冷..." 
+                               class="w-full bg-gray-100 rounded-full py-2.5 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                               onkeypress="handleChatKeyPress(event)"
+                               onfocus="handleInputFocus(true)"
+                               onblur="handleInputFocus(false)">
+                        <button onclick="sendMessage()" class="absolute right-1 top-1/2 transform -translate-y-1/2 w-7 h-7 bg-blue-500 rounded-full text-white flex items-center justify-center hover:bg-blue-600 active:scale-95 transition-all shadow-sm">
+                            <i class="fas fa-paper-plane text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mt-2">
+                    <p class="text-[9px] text-gray-400 leading-tight flex-1">
+                        AI生成内容仅供参考，涉及电路燃气等危险操作请联系专业人员
+                    </p>
+                    <button onclick="showZoomHint()" class="text-[9px] text-blue-500 flex items-center gap-1 ml-2 flex-shrink-0">
+                        <i class="fas fa-hand-pointer"></i>
+                        <span>双指缩放</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 缩放提示 -->
+    <div id="zoomHint" class="zoom-hint">
+        <i class="fas fa-search-plus mr-1"></i>
+        双指捏合缩放或使用顶部按钮
+    </div>
+
+    <script>
+        // API配置
+        const API_KEY = 'sk-X74YT7bKr2ZHkBpGeGqak38HQyoSbfseeOAEbFFCEBpOcwK8';
+        const API_BASE = 'https://api.moonshot.cn/v1';
+        const MODEL = 'moonshot-v1-8k';
+        
+        // 数据定义
+        const categories = [
+            { id: 'common', name: '常用家电', icon: 'fa-tv' },
+            { id: 'living', name: '生活电器', icon: 'fa-fan' },
+            { id: 'kitchen', name: '厨房电器', icon: 'fa-utensils' },
+            { id: 'commercial', name: '商用设备', icon: 'fa-store' },
+            { id: 'water', name: '水电维修', icon: 'fa-faucet' },
+            { id: 'cleaning', name: '家电清洗', icon: 'fa-spray-can' },
+            { id: 'install', name: '上门安装', icon: 'fa-tools' },
+            { id: 'furniture', name: '家具门窗', icon: 'fa-couch' },
+            { id: 'leak', name: '防水补漏', icon: 'fa-water' },
+            { id: 'wall', name: '墙面维修', icon: 'fa-paint-roller' },
+            { id: 'floor', name: '瓷砖地板', icon: 'fa-th-large' },
+            { id: 'renovation', name: '旧房翻新', icon: 'fa-home' }
+        ];
+
+        const appliances = {
+            common: [
+                { name: '空调', icon: 'fa-snowflake', color: 'bg-blue-100 text-blue-600', issues: ['不制冷', '漏水', '异响'] },
+                { name: '冰箱', icon: 'fa-ice-cream', color: 'bg-cyan-100 text-cyan-600', issues: ['不制冷', '结霜', '噪音大'] },
+                { name: '洗衣机', icon: 'fa-tshirt', color: 'bg-indigo-100 text-indigo-600', issues: ['不排水', '不脱水', '不进水'] },
+                { name: '电视', icon: 'fa-tv', color: 'bg-purple-100 text-purple-600', issues: ['黑屏', '无声音', '花屏'] },
+                { name: '燃气灶', icon: 'fa-fire', color: 'bg-red-100 text-red-600', issues: ['打不着火', '火焰小', '漏气'] },
+                { name: '热水器', icon: 'fa-shower', color: 'bg-orange-100 text-orange-600', issues: ['不加热', '漏水', 'E1错误'] },
+                { name: '油烟机', icon: 'fa-wind', color: 'bg-gray-100 text-gray-600', issues: ['不吸烟', '噪音大', '漏油'] },
+                { name: '微波炉', icon: 'fa-radiation', color: 'bg-yellow-100 text-yellow-600', issues: ['不加热', '转盘不转', '门打不开'] }
+            ],
+            living: [
+                { name: '饮水机', icon: 'fa-tint', color: 'bg-blue-100 text-blue-600', issues: ['不出水', '漏水', '不加热'] },
+                { name: '净水器', icon: 'fa-filter', color: 'bg-teal-100 text-teal-600', issues: ['不出水', '水质差', '漏水'] },
+                { name: '洗地机', icon: 'fa-broom', color: 'bg-green-100 text-green-600', issues: ['不吸水', '不转', '充电故障'] },
+                { name: '吸尘器', icon: 'fa-wind', color: 'bg-purple-100 text-purple-600', issues: ['不吸尘', '噪音大', '充不进电'] }
+            ],
+            kitchen: [
+                { name: '电饭煲', icon: 'fa-bowl-rice', color: 'bg-yellow-100 text-yellow-700', issues: ['不加热', '跳闸', '显示错误'] },
+                { name: '电磁炉', icon: 'fa-magnet', color: 'bg-gray-100 text-gray-700', issues: ['不加热', 'E0错误', '按键失灵'] },
+                { name: '洗碗机', icon: 'fa-sink', color: 'bg-blue-100 text-blue-700', issues: ['不进水', '不排水', '洗不干净'] }
+            ],
+            water: [
+                { name: '水管维修', icon: 'fa-faucet', color: 'bg-blue-100 text-blue-600', issues: ['漏水', '堵塞', '水压小'] },
+                { name: '电路维修', icon: 'fa-bolt', color: 'bg-yellow-100 text-yellow-600', issues: ['跳闸', '短路', '插座没电'] }
+            ]
+        };
+
+        let currentCategory = 'common';
+        let isStreaming = false;
+        let currentAIContent = null;
+        
+        // 缩放相关变量
+        let currentZoom = parseFloat(localStorage.getItem('chatZoom')) || 1.0;
+        const minZoom = 0.7;
+        const maxZoom = 1.5;
+        let initialDistance = 0;
+        let initialZoom = 1;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategories();
+            renderAppliances(currentCategory);
+            applyZoom(currentZoom, false);
+            
+            window.addEventListener('resize', handleResize);
+            marked.setOptions({
+                breaks: true,
+                gfm: true,
+                headerIds: false,
+                mangle: false
+            });
+            
+            // 初始化双指缩放
+            initPinchZoom();
+        });
+
+        // 缩放功能
+        function adjustZoom(delta) {
+            const newZoom = Math.max(minZoom, Math.min(maxZoom, currentZoom + delta));
+            applyZoom(newZoom, true);
+        }
+
+        function resetZoom() {
+            applyZoom(1.0, true);
+        }
+
+        function applyZoom(zoom, save) {
+            currentZoom = zoom;
+            const container = document.getElementById('chatContainer');
+            if(container) {
+                container.style.transform = `scale(${zoom})`;
+                container.style.transformOrigin = 'top center';
+                // 调整宽度以适应缩放
+                container.style.width = `${100/zoom}%`;
+                container.style.marginLeft = 'auto';
+                container.style.marginRight = 'auto';
+            }
+            
+            // 更新显示
+            const zoomDisplay = document.getElementById('zoomLevel');
+            if(zoomDisplay) {
+                zoomDisplay.textContent = `${Math.round(zoom * 100)}%`;
+            }
+            
+            // 保存到本地存储
+            if(save) {
+                localStorage.setItem('chatZoom', zoom);
+            }
+        }
+
+        // 双指缩放实现
+        function initPinchZoom() {
+            const wrapper = document.getElementById('chatContainerWrapper');
+            
+            wrapper.addEventListener('touchstart', handleTouchStart, { passive: true });
+            wrapper.addEventListener('touchmove', handleTouchMove, { passive: true });
+            wrapper.addEventListener('touchend', handleTouchEnd, { passive: true });
+        }
+
+        function handleTouchStart(e) {
+            if(e.touches.length === 2) {
+                initialDistance = getDistance(e.touches[0], e.touches[1]);
+                initialZoom = currentZoom;
+                document.body.style.overflow = 'hidden'; // 防止页面滚动
+            }
+        }
+
+        function handleTouchMove(e) {
+            if(e.touches.length === 2) {
+                e.preventDefault();
+                const currentDistance = getDistance(e.touches[0], e.touches[1]);
+                const scale = currentDistance / initialDistance;
+                const newZoom = Math.max(minZoom, Math.min(maxZoom, initialZoom * scale));
+                applyZoom(newZoom, false);
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if(e.touches.length < 2) {
+                initialDistance = 0;
+                document.body.style.overflow = '';
+                // 保存最终缩放值
+                if(currentZoom !== initialZoom) {
+                    localStorage.setItem('chatZoom', currentZoom);
+                }
+            }
+        }
+
+        function getDistance(touch1, touch2) {
+            const dx = touch1.clientX - touch2.clientX;
+            const dy = touch1.clientY - touch2.clientY;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+
+        function showZoomHint() {
+            const hint = document.getElementById('zoomHint');
+            hint.classList.add('show');
+            setTimeout(() => {
+                hint.classList.remove('show');
+            }, 2000);
+        }
+
+        function renderCategories() {
+            const nav = document.getElementById('categoryList');
+            nav.innerHTML = categories.map(cat => `
+                <button onclick="selectCategory('${cat.id}')" 
+                        class="category-item w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm text-gray-600 hover:bg-gray-50 transition-all rounded-lg ${cat.id === currentCategory ? 'active' : ''}">
+                    <i class="fas ${cat.icon} w-4 text-center"></i>
+                    <span>${cat.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderAppliances(category) {
+            const container = document.getElementById('mainContent');
+            const items = appliances[category] || [];
+            
+            let html = `
+                <div class="mb-3 flex items-center justify-between">
+                    <h2 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                        <span class="w-0.5 h-4 bg-blue-500 rounded-full"></span>
+                        ${categories.find(c => c.id === category).name}
+                    </h2>
+                    <span class="text-xs text-gray-500">${items.length}项服务</span>
+                </div>
+                <div class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 md:gap-3">
+            `;
+            
+            html += items.map((item) => `
+                <div class="appliance-card bg-white rounded-xl p-3 card-shadow cursor-pointer flex flex-col items-center gap-1.5 hover:shadow-lg active:scale-95 transition-all"
+                     onclick="openApplianceAI('${item.name}', '${item.issues[0]}')">
+                    <div class="w-12 h-12 rounded-full ${item.color} flex items-center justify-center text-xl mb-0.5">
+                        <i class="fas ${item.icon}"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-800 text-center">${item.name}</span>
+                    <div class="flex flex-wrap gap-1 justify-center">
+                        ${item.issues.slice(0, 2).map(issue => `
+                            <span class="text-[9px] px-1.5 py-0.5 bg-gray-100 text-gray-500 rounded">${issue}</span>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            
+            html += '</div>';
+            
+            html += `
+                <div class="mt-6 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-xl p-4 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute top-0 right-0 w-24 h-24 bg-white opacity-10 rounded-full -mr-8 -mt-8"></div>
+                    <div class="relative z-10">
+                        <h3 class="font-bold text-sm mb-1">AI智能诊断</h3>
+                        <p class="text-xs opacity-90 mb-3">描述故障现象，获取结构化维修方案</p>
+                        <button onclick="openAIAssistant()" class="bg-white text-blue-600 px-4 py-1.5 rounded-full text-xs font-semibold shadow active:scale-95 transition-transform inline-flex items-center gap-1.5">
+                            <i class="fas fa-robot"></i>启动维修助手
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mt-4 mb-4">
+                    <h3 class="text-xs font-semibold text-gray-600 mb-2 px-1">热门维修方案</h3>
+                    <div class="space-y-2">
+                        ${generateHotSolutions()}
+                    </div>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        function generateHotSolutions() {
+            const solutions = [
+                { title: '空调不制冷自检三步法', views: '2.3万', tag: '空调' },
+                { title: '洗衣机E3错误代码处理', views: '1.8万', tag: '洗衣机' },
+                { title: '冰箱夏天最佳温度设置', views: '1.5万', tag: '冰箱' },
+                { title: '燃气灶打不着火原因汇总', views: '1.2万', tag: '燃气灶' }
+            ];
+            
+            return solutions.map(s => `
+                <div class="bg-white rounded-lg p-3 flex items-center justify-between card-shadow cursor-pointer active:bg-gray-50 transition-colors" onclick="sendPreset('${s.title}')">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <span class="flex-shrink-0 px-1.5 py-0.5 bg-blue-50 text-blue-600 text-[10px] rounded">${s.tag}</span>
+                        <span class="text-xs text-gray-700 truncate">${s.title}</span>
+                    </div>
+                    <div class="flex items-center gap-1 text-[10px] text-gray-400 flex-shrink-0">
+                        <i class="fas fa-eye"></i>
+                        <span>${s.views}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function selectCategory(id) {
+            currentCategory = id;
+            renderCategories();
+            renderAppliances(id);
+            document.getElementById('mainContent').scrollTop = 0;
+        }
+
+        function handleSearch(keyword) {
+            if(!keyword.trim()) {
+                renderAppliances(currentCategory);
+                return;
+            }
+            
+            const container = document.getElementById('mainContent');
+            const results = [];
+            
+            Object.entries(appliances).forEach(([catId, items]) => {
+                items.forEach(item => {
+                    if(item.name.includes(keyword) || item.issues.some(i => i.includes(keyword))) {
+                        results.push({...item, category: categories.find(c => c.id === catId).name});
+                    }
+                });
+            });
+            
+            if(results.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 text-gray-400">
+                        <i class="fas fa-search text-3xl mb-3 opacity-30"></i>
+                        <p class="text-xs mb-2">未找到相关服务</p>
+                        <button onclick="openAIAssistant()" class="text-blue-500 text-xs bg-blue-50 px-3 py-1.5 rounded-full">询问AI维修助手</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = `
+                <div class="mb-3">
+                    <h2 class="text-base font-bold text-gray-800">搜索结果</h2>
+                    <p class="text-xs text-gray-500 mt-0.5">找到 ${results.length} 个相关服务</p>
+                </div>
+                <div class="grid grid-cols-3 md:grid-cols-4 gap-2">
+            `;
+            
+            html += results.map((item) => `
+                <div class="appliance-card bg-white rounded-xl p-3 card-shadow cursor-pointer flex flex-col items-center gap-1.5 active:scale-95 transition-all"
+                     onclick="openApplianceAI('${item.name}', '${item.issues[0]}')">
+                    <div class="w-10 h-10 rounded-full ${item.color} flex items-center justify-center text-lg">
+                        <i class="fas ${item.icon}"></i>
+                    </div>
+                    <span class="text-xs font-medium text-gray-800 text-center">${item.name}</span>
+                    <span class="text-[9px] text-gray-400">${item.category}</span>
+                </div>
+            `).join('');
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        function toggleCitySelector() {
+            const selector = document.getElementById('citySelector');
+            const mask = document.getElementById('cityMask');
+            const isHidden = selector.classList.contains('hidden');
+            
+            if(isHidden) {
+                selector.classList.remove('hidden');
+                mask.classList.remove('hidden');
+            } else {
+                selector.classList.add('hidden');
+                mask.classList.add('hidden');
+            }
+        }
+
+        function selectCity(city) {
+            document.getElementById('currentCity').textContent = city;
+            toggleCitySelector();
+        }
+
+        function openApplianceAI(name, issue) {
+            openAIAssistant();
+            setTimeout(() => sendPreset(`${name}${issue}怎么办？`), 300);
+        }
+
+        function openAIAssistant() {
+            const modal = document.getElementById('aiModal');
+            const content = document.getElementById('aiModalContent');
+            modal.classList.remove('hidden');
+            void modal.offsetWidth;
+            modal.classList.remove('opacity-0');
+            content.classList.remove('scale-95');
+            document.body.style.overflow = 'hidden';
+            
+            if(window.innerWidth > 768) {
+                setTimeout(() => document.getElementById('chatInput').focus(), 100);
+            }
+        }
+
+        function closeAIAssistant() {
+            const modal = document.getElementById('aiModal');
+            const content = document.getElementById('aiModalContent');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+            }, 300);
+        }
+
+        function sendPreset(text) {
+            const input = document.getElementById('chatInput');
+            input.value = text;
+            sendMessage();
+        }
+
+        let markdownBuffer = '';
+        let renderTimeout = null;
+
+        async function sendMessage() {
+            if(isStreaming) return;
+            
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            if(!message) return;
+            
+            addUserMessage(message);
+            input.value = '';
+            hideKeyboard();
+            
+            showTyping();
+            isStreaming = true;
+            markdownBuffer = '';
+            
+            try {
+                const response = await fetch(`${API_BASE}/chat/completions`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${API_KEY}`
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            {
+                                role: 'system',
+                                content: `你是一位专业家电维修工程师，拥有20年经验。请按以下结构化格式回复，使用Markdown：
+
+## 🔍 故障诊断
+- 故障等级：紧急/一般/轻微
+- 可能原因表格：|可能原因|概率|检测难度|（概率用高/中/低表示）
+
+## 🛠️ 维修方案
+使用步骤列表，每步包含操作要点和所需工具
+
+## ⚠️ 安全提示
+红色警告框，列出所有安全隐患
+
+## 💰 费用参考
+|维修项目|自助成本|上门维修|保修期内|
+
+## ✅ 验证方法
+如何确认修复成功
+
+要求：使用Markdown表格、emoji图标、层级标题。语言简洁，避免大段文字堆砌。`
+                            },
+                            { role: 'user', content: message }
+                        ],
+                        temperature: 0.3,
+                        stream: true
+                    })
+                });
+                
+                if(!response.ok) throw new Error(`HTTP ${response.status}`);
+                
+                removeTyping();
+                const aiContainer = createAIContainer();
+                const contentDiv = aiContainer.querySelector('.ai-content');
+                currentAIContent = contentDiv;
+                
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                
+                while(true) {
+                    const {done, value} = await reader.read();
+                    if(done) break;
+                    
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    
+                    for(const line of lines) {
+                        if(line.startsWith('data: ') && line !== 'data: [DONE]') {
+                            try {
+                                const data = JSON.parse(line.slice(6));
+                                const content = data.choices[0]?.delta?.content || '';
+                                if(content) {
+                                    markdownBuffer += content;
+                                    if(!renderTimeout) {
+                                        renderTimeout = setTimeout(() => {
+                                            renderStructuredContent(contentDiv, markdownBuffer);
+                                            renderTimeout = null;
+                                        }, 50);
+                                    }
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                }
+                
+                if(renderTimeout) clearTimeout(renderTimeout);
+                renderStructuredContent(contentDiv, markdownBuffer);
+                
+            } catch(error) {
+                removeTyping();
+                addErrorMessage(error.message);
+            } finally {
+                isStreaming = false;
+                currentAIContent = null;
+                renderTimeout = null;
+            }
+        }
+
+        function addUserMessage(text) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = 'chat-bubble user';
+            div.innerHTML = `<p class="text-sm break-words">${escapeHtml(text)}</p>`;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function createAIContainer() {
+            const container = document.getElementById('chatContainer');
+            const wrapper = document.createElement('div');
+            wrapper.className = 'chat-bubble ai';
+            wrapper.innerHTML = `
+                <div class="ai-content-wrapper">
+                    <div class="ai-content p-3 text-sm text-gray-700 leading-relaxed min-h-[60px]"></div>
+                </div>
+            `;
+            container.appendChild(wrapper);
+            scrollToBottom();
+            return wrapper;
+        }
+
+        function renderStructuredContent(container, markdown) {
+            let html = marked.parse(markdown);
+            
+            html = html
+                .replace(/<h2>🔍 故障诊断<\/h2>/g, '<div class="section-header bg-amber-50 text-amber-800 border-amber-200"><div class="section-icon bg-amber-500 text-white"><i class="fas fa-stethoscope"></i></div>故障诊断</div><div class="diagnosis-card p-3 mb-3">')
+                .replace(/<h2>🛠️ 维修方案<\/h2>/g, '</div><div class="section-header bg-blue-50 text-blue-800 border-blue-200"><div class="section-icon bg-blue-500 text-white"><i class="fas fa-tools"></i></div>维修方案</div><div class="p-3 bg-white mb-3"><div class="step-timeline">')
+                .replace(/<h2>⚠️ 安全提示<\/h2>/g, '</div></div><div class="danger-zone p-3 mb-3"><div class="flex items-center gap-2 mb-2 text-red-700 font-bold text-sm"><i class="fas fa-exclamation-triangle"></i>安全提示</div><div class="text-red-800 text-xs leading-relaxed pl-2">')
+                .replace(/<h2>💰 费用参考<\/h2>/g, '</div></div><div class="section-header bg-green-50 text-green-800 border-green-200"><div class="section-icon bg-green-500 text-white"><i class="fas fa-yen-sign"></i></div>费用参考</div><div class="p-3 bg-white mb-3"><div class="table-container"><table class="cost-table">')
+                .replace(/<h2>✅ 验证方法<\/h2>/g, '</table></div></div><div class="section-header bg-purple-50 text-purple-800 border-purple-200"><div class="section-icon bg-purple-500 text-white"><i class="fas fa-check-circle"></i></div>验证方法</div><div class="p-3 bg-white mb-3 highlight-box">')
+                .replace(/<table>/g, '<div class="table-container"><table class="cost-table">')
+                .replace(/<\/table>/g, '</table></div>')
+                .replace(/<li>([^<]+)/g, '<li class="step-item"><div class="font-medium text-gray-900 mb-1 text-xs">$1</div>')
+                .replace(/高概率/g, '<span class="status-badge bg-red-100 text-red-700 ml-1">高概率</span>')
+                .replace(/中概率/g, '<span class="status-badge bg-amber-100 text-amber-700 ml-1">中概率</span>')
+                .replace(/低概率/g, '<span class="status-badge bg-gray-100 text-gray-600 ml-1">低概率</span>')
+                .replace(/<\/div>$/, '</div>');
+            
+            container.innerHTML = html;
+            scrollToBottom();
+        }
+
+        function showTyping() {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.id = 'typingIndicator';
+            div.className = 'chat-bubble ai';
+            div.innerHTML = `
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function removeTyping() {
+            const el = document.getElementById('typingIndicator');
+            if(el) el.remove();
+        }
+
+        function addErrorMessage(msg) {
+            const container = document.getElementById('chatContainer');
+            const div = document.createElement('div');
+            div.className = 'chat-bubble ai';
+            div.innerHTML = `
+                <div class="ai-content-wrapper border-l-4 border-red-500">
+                    <div class="p-3 text-red-600 text-xs">
+                        <i class="fas fa-exclamation-circle mr-1"></i>
+                        服务暂时不可用：${escapeHtml(msg)}
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            const wrapper = document.getElementById('chatContainerWrapper');
+            wrapper.scrollTop = wrapper.scrollHeight;
+        }
+
+        function handleChatKeyPress(e) {
+            if(e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.bottom-nav-item').forEach(el => {
+                el.classList.remove('text-blue-500');
+                el.classList.add('text-gray-400');
+            });
+            document.getElementById(`nav-${tab}`).classList.remove('text-gray-400');
+            document.getElementById(`nav-${tab}`).classList.add('text-blue-500');
+            
+            if(tab === 'home') {
+                document.getElementById('mainContent').scrollTop = 0;
+            }
+        }
+
+        function showProfile() {
+            alert('个人中心功能开发中...');
+        }
+
+        function handleInputFocus(focused) {
+            if(focused && window.innerWidth < 768) {
+                setTimeout(() => scrollToBottom(), 300);
+            }
+        }
+
+        function handleResize() {
+            if(currentAIContent) {
+                scrollToBottom();
+            }
+        }
+
+        function hideKeyboard() {
+            document.activeElement.blur();
+        }
+
+        document.getElementById('cityMask').addEventListener('click', toggleCitySelector);
+        document.getElementById('aiModal').addEventListener('click', (e) => {
+            if(e.target === e.currentTarget) closeAIAssistant();
+        });
+
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if(now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>
